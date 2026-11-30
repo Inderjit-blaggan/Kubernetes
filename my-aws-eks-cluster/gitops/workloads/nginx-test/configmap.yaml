@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-test-html
+  namespace: nginx-test
+data:
+  index.html: |
+    <!doctype html>
+    <html>
+      <head><title>BLAGGAN EKS dev</title></head>
+      <body>
+        <h1>BLAGGAN EKS dev: nginx test is replying</h1>
+        <p>Served by nginx through an AWS ALB, deployed by ArgoCD.</p>
+      </body>
+    </html>

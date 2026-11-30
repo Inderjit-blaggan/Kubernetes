@@ -1,0 +1,71 @@
+name: "Terraform Validate"
+
+# Atlantis will own plan/apply later. Until then this workflow checks formatting and
+# validates every module and layer on each pull request. It does not touch AWS.
+on:
+  pull_request:
+    paths:
+      - 'accounts/**'
+      - 'modules/**'
+      - '.github/workflows/terraform-plan.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fmt:
+    name: "Format check"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.0"
+          terraform_wrapper: false
+      - name: terraform fmt
+        run: terraform fmt -check -recursive
+
+  validate-modules:
+    name: "Validate modules"
+    runs-on: ubuntu-latest
+    needs: fmt
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [vpc, eks-cluster, eks-node-groups, eks-addons, argocd-bootstrap, state-bootstrap, audit-trail, audit-log-bucket]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.0"
+          terraform_wrapper: false
+      - name: init and validate
+        working-directory: modules/${{ matrix.module }}
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+
+  validate-layers:
+    name: "Validate layers"
+    runs-on: ubuntu-latest
+    needs: fmt
+    strategy:
+      fail-fast: false
+      matrix:
+        layer:
+          - accounts/461729033839/dev/us-east-1/00-bootstrap
+          - accounts/461729033839/dev/us-east-1/01-vpc
+          - accounts/461729033839/dev/us-east-1/02-eks
+          - accounts/461729033839/dev/us-east-1/03-platform
+          - accounts/461729033839/dev/us-east-1/00-audit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.0"
+          terraform_wrapper: false
+      - name: init and validate
+        working-directory: ${{ matrix.layer }}
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
