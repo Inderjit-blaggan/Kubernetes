@@ -1,0 +1,15 @@
+# Terraform working files and state. State lives in S3, never in git.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Local scratch
+trust.json
+assume.json
+*.zip
